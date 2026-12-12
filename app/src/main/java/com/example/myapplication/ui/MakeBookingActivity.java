@@ -1,10 +1,12 @@
-package com.example.myapplication;
+package com.example.myapplication.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.Toast;
+
+import com.example.myapplication.R;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;

@@ -1,6 +1,8 @@
-package com.example.myapplication;
+package com.example.myapplication.ui;
 
 import android.os.Bundle;
+
+import com.example.myapplication.R;
 
 public class BookingsActivity extends BaseEmployeeActivity {
 

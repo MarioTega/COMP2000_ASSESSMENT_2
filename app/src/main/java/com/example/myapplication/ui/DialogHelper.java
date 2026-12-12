@@ -1,4 +1,4 @@
-package com.example.myapplication;
+package com.example.myapplication.ui;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -9,6 +9,8 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+
+import com.example.myapplication.R;
 
 /** Pop-ups from the prototypes: tick/cross confirm and exit message. */
 public final class DialogHelper {

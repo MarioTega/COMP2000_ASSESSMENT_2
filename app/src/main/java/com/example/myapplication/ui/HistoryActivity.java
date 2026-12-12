@@ -1,8 +1,10 @@
-package com.example.myapplication;
+package com.example.myapplication.ui;
 
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
+
+import com.example.myapplication.R;
 
 public class HistoryActivity extends BaseEmployeeActivity {
 
