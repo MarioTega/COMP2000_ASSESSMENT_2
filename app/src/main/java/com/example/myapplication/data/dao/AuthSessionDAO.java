@@ -11,8 +11,8 @@ import com.example.myapplication.data.entity.AuthSession;
 import java.util.ArrayList;
 
 public interface AuthSessionDAO {
-    @Query("SELECT * FROM auth_sessions WHERE id=:id")
-    AuthSession getSessionById();
+    @Query("SELECT * FROM auth_sessions WHERE id=:sessionId")
+    AuthSession getSessionById(String sessionId);
 
     @Query("SELECT * FROM auth_sessions ORDER BY expires_at DESC")
     ArrayList<AuthSession> getAllSessions();
@@ -26,8 +26,8 @@ public interface AuthSessionDAO {
     @Delete
     int delete(AuthSession authSession);
 
-    @Query("DELETE FROM auth_sessions WHERE id=:id")
-    int deleteSessionById();
+    @Query("DELETE FROM auth_sessions WHERE id=:sessionId")
+    int deleteSessionById(String sessionId);
 
 
 }
