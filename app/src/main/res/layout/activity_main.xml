@@ -93,7 +93,7 @@
 
 
         <!-- Username error -->
-        <LinearLayout
+        <!--<LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
@@ -120,7 +120,7 @@
                 android:layout_height="1dp"
                 android:layout_weight="0.5"/>
 
-        </LinearLayout>
+        </LinearLayout> -->
 
     </LinearLayout>
 
@@ -197,7 +197,7 @@
         </LinearLayout>
 
 
-        <!-- Password error -->
+        <!-- Credentials error -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -209,11 +209,11 @@
                 android:layout_weight="0.5"/>
 
             <TextView
-                android:id="@+id/passwordError"
+                android:id="@+id/credentialsError"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:text="Password is required"
+                android:text="Username and Password are required"
                 android:textColor="@color/red"
                 android:textSize="12sp"
                 android:fontFamily="sans-serif"
@@ -268,6 +268,36 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"/>
+
+        <!--Network Error Section-->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="0.5"/>
+
+            <TextView
+                android:id="@+id/networkError"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="4"
+                android:text="Something went wrong. Check your connectivity and try again later"
+                android:textColor="@color/red"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"/>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="0.5"/>
+
+        </LinearLayout>
 
     </LinearLayout>
 

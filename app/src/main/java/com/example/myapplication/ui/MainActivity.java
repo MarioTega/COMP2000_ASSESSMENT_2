@@ -18,6 +18,13 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.myapplication.R;
 
+import okhttp3.ResponseBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+
+
 public class MainActivity extends AppCompatActivity {
 
     @Override
@@ -44,8 +51,8 @@ public class MainActivity extends AppCompatActivity {
         EditText username = findViewById(R.id.usernameField);
         EditText password = findViewById(R.id.passwordField);
 
-        TextView usernameError = findViewById(R.id.usernameError);
-        TextView passwordError = findViewById(R.id.passwordError);
+        TextView credentialsError = findViewById(R.id.credentialsError);
+
 
         // Hide username error as soon as the user starts typing
         username.addTextChangedListener(new TextWatcher() {
@@ -58,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
                     CharSequence s, int start, int before, int count) {
 
                 if (!s.toString().trim().isEmpty()) {
-                    usernameError.setVisibility(View.GONE);
+                    credentialsError.setVisibility(View.GONE);
                 }
             }
 
@@ -77,7 +84,7 @@ public class MainActivity extends AppCompatActivity {
                     CharSequence s, int start, int before, int count) {
 
                 if (!s.toString().isEmpty()) {
-                    passwordError.setVisibility(View.GONE);
+                    credentialsError.setVisibility(View.GONE);
                 }
             }
 
@@ -95,21 +102,16 @@ public class MainActivity extends AppCompatActivity {
             boolean passwordEmpty =
                     password.getText().toString().isEmpty();
 
-            // Validate username independently
-            if (usernameEmpty) {
-                usernameError.setText("Username is required");
-                usernameError.setVisibility(View.VISIBLE);
+            // Validate username and password are non-empty
+            if (usernameEmpty | passwordEmpty) {
+                credentialsError.setText("Username and Password are required");
+                credentialsError.setVisibility(View.VISIBLE);
             } else {
-                usernameError.setVisibility(View.GONE);
+                credentialsError.setVisibility(View.GONE);
             }
 
-            // Validate password independently
-            if (passwordEmpty) {
-                passwordError.setText("Password is required");
-                passwordError.setVisibility(View.VISIBLE);
-            } else {
-                passwordError.setVisibility(View.GONE);
-            }
+
+
 
             // Only proceed if BOTH fields are filled
             if (!usernameEmpty && !passwordEmpty) {
