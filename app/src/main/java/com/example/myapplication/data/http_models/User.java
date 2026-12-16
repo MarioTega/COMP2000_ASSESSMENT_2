@@ -11,11 +11,13 @@ public class User{
     private String userType;
 
     public String getUsername(){
-        return username;
+        return this.username;
     }
     public String getPassword(){
-        return password;
+        return this.password;
     }
+    public String getId(){return this.id;}
+    public String getRole(){return this.userType;}
 
 
 }

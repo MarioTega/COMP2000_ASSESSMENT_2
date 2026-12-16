@@ -1,6 +1,7 @@
 
 package com.example.myapplication.ui;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -52,6 +53,8 @@ public class MainActivity extends AppCompatActivity {
         EditText password = findViewById(R.id.passwordField);
 
         TextView credentialsError = findViewById(R.id.credentialsError);
+        TextView networkError=findViewById(R.id.networkError);
+        Context appContext=getApplicationContext();
 
 
         // Hide username error as soon as the user starts typing
@@ -109,6 +112,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 credentialsError.setVisibility(View.GONE);
             }
+
 
 
 

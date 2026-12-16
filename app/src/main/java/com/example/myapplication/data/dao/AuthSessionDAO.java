@@ -1,5 +1,6 @@
 package com.example.myapplication.data.dao;
 
+import androidx.room.Dao;
 import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
@@ -10,6 +11,7 @@ import com.example.myapplication.data.entity.AuthSession;
 
 import java.util.ArrayList;
 
+@Dao
 public interface AuthSessionDAO {
     @Query("SELECT * FROM auth_sessions WHERE id=:sessionId")
     AuthSession getSessionById(String sessionId);
