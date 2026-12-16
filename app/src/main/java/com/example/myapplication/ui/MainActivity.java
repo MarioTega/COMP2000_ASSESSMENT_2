@@ -18,6 +18,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.auth.AuthTokenManager;
+import com.example.myapplication.data.auth.LoginManager;
+import com.example.myapplication.data.dao.AuthSessionDAO;
+import com.example.myapplication.data.entity.AuthSession;
+import com.example.myapplication.data.http_models.User;
+import com.example.myapplication.data.repositories.AuthSessionRepo;
 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -54,7 +60,8 @@ public class MainActivity extends AppCompatActivity {
 
         TextView credentialsError = findViewById(R.id.credentialsError);
         TextView networkError=findViewById(R.id.networkError);
-        Context appContext=getApplicationContext();
+
+
 
 
         // Hide username error as soon as the user starts typing
@@ -99,6 +106,7 @@ public class MainActivity extends AppCompatActivity {
 
         signInButton.setOnClickListener(v -> {
 
+
             boolean usernameEmpty =
                     username.getText().toString().trim().isEmpty();
 
@@ -118,14 +126,16 @@ public class MainActivity extends AppCompatActivity {
 
 
             // Only proceed if BOTH fields are filled
-            if (!usernameEmpty && !passwordEmpty) {
+            if (!usernameEmpty && !passwordEmpty)  {
+                try {
+                    LoginManager loginManager = new LoginManager(username.getText().toString(), password.getText().toString(),MainActivity.this);
 
-                Intent intent = new Intent(
-                        MainActivity.this,
-                        BookingsActivity.class
-                );
 
-                startActivity(intent);
+
+                }catch(Exception e){
+                    System.out.println(e.getMessage());
+                }
+
             }
         });
     }

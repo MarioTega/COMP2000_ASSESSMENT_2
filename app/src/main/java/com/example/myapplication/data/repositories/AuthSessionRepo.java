@@ -22,10 +22,10 @@ public class AuthSessionRepo {
 
     }
 
-    public void createSession(AuthSession authSession, Consumer<String> onInserted){
+    public void createSession(AuthSession authSession, Consumer<Long> onInserted){
 
         executor.execute(()->{
-            String sessionId=authSessionDAO.insert(authSession);
+            Long sessionId=authSessionDAO.insert(authSession);
             LocalDatabaseProvider.runOnMain(()->{onInserted.accept(sessionId);});
 
         });
@@ -36,23 +36,30 @@ public class AuthSessionRepo {
 
     public void getAllSessions(AuthSession authSession, Consumer<ArrayList<AuthSession>> onFetched){
         executor.execute(()->{
-            ArrayList<AuthSession> sessions=authSessionDAO.getAllSessions();
+            ArrayList<AuthSession> sessions=new ArrayList<>(authSessionDAO.getAllSessions());
             LocalDatabaseProvider.runOnMain(()->{onFetched.accept(sessions);});
         });
 
     }
+    public void getCurrentSession(Consumer<AuthSession> onFetched){
+        executor.execute(()->{
+            AuthSession session=authSessionDAO.getSessionFirst();
+            LocalDatabaseProvider.runOnMain(()->{onFetched.accept(session);});
+        });
 
-    public void getSessionById(String sessionId,Consumer<AuthSession> onFetched){
+    }
+
+    public void getSessionById(Long sessionId,Consumer<AuthSession> onFetched){
         executor.execute(()->{
             AuthSession session=authSessionDAO.getSessionById(sessionId);
             LocalDatabaseProvider.runOnMain(()->{onFetched.accept(session);});
         });
     }
 
-    public void deleteSessionById(String sessionId,Consumer<Integer> onDeleted){
+    public void deleteSessionById(Long sessionId,Consumer<Integer> onDeleted){
         executor.execute(()->{
             Integer rowsAffected=authSessionDAO.deleteSessionById(sessionId);
-            LocalDatabaseProvider.runonMain(()->{onDeleted.accept(rowsAffected);});
+            LocalDatabaseProvider.runOnMain(()->{onDeleted.accept(rowsAffected);});
         });
     }
 }

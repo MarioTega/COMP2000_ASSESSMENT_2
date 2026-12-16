@@ -10,17 +10,21 @@ import androidx.room.Update;
 import com.example.myapplication.data.entity.AuthSession;
 
 import java.util.ArrayList;
+import java.util.List;
 
 @Dao
 public interface AuthSessionDAO {
     @Query("SELECT * FROM auth_sessions WHERE id=:sessionId")
-    AuthSession getSessionById(String sessionId);
+    AuthSession getSessionById(Long sessionId);
 
     @Query("SELECT * FROM auth_sessions ORDER BY expires_at DESC")
-    ArrayList<AuthSession> getAllSessions();
+    List<AuthSession> getAllSessions();
+
+    @Query("SELECT * FROM auth_sessions ORDER BY expires_at DESC LIMIT 1")
+    AuthSession getSessionFirst();
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    String insert(AuthSession authSession);
+    Long insert(AuthSession authSession);
 
     @Update
     int update(AuthSession authSession);
@@ -29,7 +33,7 @@ public interface AuthSessionDAO {
     int delete(AuthSession authSession);
 
     @Query("DELETE FROM auth_sessions WHERE id=:sessionId")
-    int deleteSessionById(String sessionId);
+    int deleteSessionById(Long sessionId);
 
 
 }

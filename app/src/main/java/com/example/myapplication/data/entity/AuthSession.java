@@ -14,8 +14,8 @@ import androidx.room.PrimaryKey;
         indices = {@Index(value = {"id"}, unique = true)}
 )
 public class AuthSession {
-    @primaryKey(autogenerate=true)
-    private String id;
+    @PrimaryKey(autoGenerate = true)
+    private Long id;
 
     @ColumnInfo(name="user_id")
     private String user_id;
@@ -25,12 +25,24 @@ public class AuthSession {
     @ColumnInfo(name="expires_at")
     private ZonedDateTime expiresAt;
 
-    public AuthSession(String user_id,ZonedDateTime expiresAt,String user_type){
-        this.user_id=user_id;
-        this.expiresAt=expiresAt;
-        this.user_type=user_type;
+    public AuthSession(){
 
     }
-    public ZonedDateTime getExpiry(){return this.expiresAt;}
+    public ZonedDateTime getExpiresAt(){return this.expiresAt;}
+    public Long getId(){return this.id;}
+    public String getUser_id(){return this.user_id;}
+    public String getUser_type(){return this.user_type;}
+    public void setId(Long id){};
 
+    public void setExpiresAt(ZonedDateTime expiresAt) {
+        this.expiresAt = expiresAt;
+    }
+
+    public void setUser_id(String user_id) {
+        this.user_id = user_id;
+    }
+
+    public void setUser_type(String user_type) {
+        this.user_type = user_type;
+    }
 }
