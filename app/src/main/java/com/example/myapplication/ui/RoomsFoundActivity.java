@@ -12,14 +12,17 @@ public class RoomsFoundActivity extends BaseEmployeeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_booking_list);
-        setupEmployeeScreen("Rooms Found", R.id.menuMakeBooking);
 
-        LinearLayout container = findViewById(R.id.listContainer);
+        checkAuth(() -> {
+            setContentView(R.layout.activity_booking_list);
+            setupEmployeeScreen("Rooms Found", R.id.menuMakeBooking);
 
-        // Sample data. The chosen date/time arrive as MakeBookingActivity.EXTRA_DATE / EXTRA_TIME
-        addRoom(container, "Room Y", 12);
-        addRoom(container, "Room Z", 4);
+            LinearLayout container = findViewById(R.id.listContainer);
+
+            // Sample data. The chosen date/time arrive as MakeBookingActivity.EXTRA_DATE / EXTRA_TIME
+            addRoom(container, "Room Y", 12);
+            addRoom(container, "Room Z", 4);
+        });
     }
 
     private void addRoom(LinearLayout container, String name, int capacity) {

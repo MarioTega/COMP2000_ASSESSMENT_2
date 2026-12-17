@@ -2,7 +2,6 @@ package com.example.myapplication.data.auth;
 
 import android.content.Context;
 import android.content.Intent;
-import android.util.Log;
 import android.widget.TextView;
 
 import com.example.myapplication.data.entity.AuthSession;
@@ -12,7 +11,6 @@ import com.example.myapplication.data.http_models.User;
 import com.example.myapplication.data.http_models.UserArray;
 import com.example.myapplication.data.repositories.AuthSessionRepo;
 import com.example.myapplication.ui.BookingsActivity;
-import com.example.myapplication.ui.MainActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +34,8 @@ public class LoginManager{
 
     }
     private void createSession(User u){
-        AuthTokenManager manager=new AuthTokenManager();
-        AuthSession session=manager.createSessionObject(u);
+
+        AuthSession session=AuthTokenManager.createSessionObject(u);
         AuthSessionRepo repo= new AuthSessionRepo(this.context);
         repo.createSession(session,sessionId->{
             if(sessionId!=null){

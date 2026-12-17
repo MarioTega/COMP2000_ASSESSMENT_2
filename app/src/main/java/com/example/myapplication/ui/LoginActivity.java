@@ -1,8 +1,6 @@
 
 package com.example.myapplication.ui;
 
-import android.content.Context;
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -18,27 +16,16 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.myapplication.R;
-import com.example.myapplication.data.auth.AuthTokenManager;
 import com.example.myapplication.data.auth.LoginManager;
-import com.example.myapplication.data.dao.AuthSessionDAO;
-import com.example.myapplication.data.entity.AuthSession;
-import com.example.myapplication.data.http_models.User;
-import com.example.myapplication.data.repositories.AuthSessionRepo;
-
-import okhttp3.ResponseBody;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 
-
-public class MainActivity extends AppCompatActivity {
+public class LoginActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
+        setContentView(R.layout.activity_login);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -128,7 +115,7 @@ public class MainActivity extends AppCompatActivity {
             // Only proceed if BOTH fields are filled
             if (!usernameEmpty && !passwordEmpty)  {
                 try {
-                    LoginManager loginManager = new LoginManager(username.getText().toString(), password.getText().toString(),MainActivity.this);
+                    LoginManager loginManager = new LoginManager(username.getText().toString(), password.getText().toString(), LoginActivity.this);
 
 
 

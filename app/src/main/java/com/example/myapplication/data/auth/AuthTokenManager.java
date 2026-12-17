@@ -34,23 +34,24 @@ public class AuthTokenManager {
     }
 
 
-    /*public void validateSession(AuthSession authSession) throws Exception{
-        this.authSession=authSession;
-        if(this.authSession == null){
-            throw new Exception("Cannot authenticate staff member");
+    public static boolean  validateSession(AuthSession authSession){
+
+        if(authSession == null){
+            return false;
 
         }
-        if(this.authSession.getExpiresAt().isAfter(ZonedDateTime.now())){
-            throw new Exception("Session expired.");
+        if(authSession.getExpiresAt().isAfter(ZonedDateTime.now())){
+            return false;
 
         }
+        return true;
 
 
-    }*/
+    }
 
 
 
-    public  AuthSession createSessionObject(User user) {
+    public  static AuthSession createSessionObject(User user) {
         ZonedDateTime oneHourLater = ZonedDateTime.now().plusHours(1);
         AuthSession authSession= new AuthSession();
         authSession.setExpiresAt(oneHourLater);

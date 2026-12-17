@@ -24,29 +24,32 @@ public class MakeBookingActivity extends BaseEmployeeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_make_booking);
-        setupEmployeeScreen("Room Finder", R.id.menuMakeBooking);
 
-        Spinner dateSpinner = findViewById(R.id.dateSpinner);
-        Spinner timeSpinner = findViewById(R.id.timeSpinner);
+        checkAuth(() -> {
+            setContentView(R.layout.activity_make_booking);
+            setupEmployeeScreen("Room Finder", R.id.menuMakeBooking);
 
-        dateSpinner.setAdapter(createAdapter(buildDateOptions()));
-        timeSpinner.setAdapter(createAdapter(buildTimeOptions()));
+            Spinner dateSpinner = findViewById(R.id.dateSpinner);
+            Spinner timeSpinner = findViewById(R.id.timeSpinner);
 
-        findViewById(R.id.checkRoomsButton).setOnClickListener(v -> {
-            boolean dateMissing = dateSpinner.getSelectedItemPosition() == 0;
-            boolean timeMissing = timeSpinner.getSelectedItemPosition() == 0;
+            dateSpinner.setAdapter(createAdapter(buildDateOptions()));
+            timeSpinner.setAdapter(createAdapter(buildTimeOptions()));
 
-            if (dateMissing || timeMissing) {
-                Toast.makeText(this, "Please select a date and a time",
-                        Toast.LENGTH_SHORT).show();
-                return;
-            }
+            findViewById(R.id.checkRoomsButton).setOnClickListener(v -> {
+                boolean dateMissing = dateSpinner.getSelectedItemPosition() == 0;
+                boolean timeMissing = timeSpinner.getSelectedItemPosition() == 0;
 
-            Intent intent = new Intent(this, RoomsFoundActivity.class);
-            intent.putExtra(EXTRA_DATE, dateSpinner.getSelectedItem().toString());
-            intent.putExtra(EXTRA_TIME, timeSpinner.getSelectedItem().toString());
-            startActivity(intent);
+                if (dateMissing || timeMissing) {
+                    Toast.makeText(this, "Please select a date and a time",
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                Intent intent = new Intent(this, RoomsFoundActivity.class);
+                intent.putExtra(EXTRA_DATE, dateSpinner.getSelectedItem().toString());
+                intent.putExtra(EXTRA_TIME, timeSpinner.getSelectedItem().toString());
+                startActivity(intent);
+            });
         });
     }
 

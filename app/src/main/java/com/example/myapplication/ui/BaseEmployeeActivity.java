@@ -24,6 +24,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.auth.AuthTokenManager;
+import com.example.myapplication.data.repositories.AuthSessionRepo;
 
 /**
  * Shared behaviour for every employee screen: top bar, sidebar menu,
@@ -44,6 +46,24 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
     }
 
     /**
+     * Checks if the current user session is valid. If valid, runs the provided initializer.
+     * If invalid, redirects to LoginActivity and finishes this activity.
+     */
+    protected void checkAuth(Runnable onAuthenticated) {
+        AuthSessionRepo repo = new AuthSessionRepo(this);
+        repo.getCurrentSession(session -> {
+            if (AuthTokenManager.validateSession(session)) {
+                onAuthenticated.run();
+            } else {
+                Intent intent = new Intent(this, LoginActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                finish();
+            }
+        });
+    }
+
+    /**
      * Call right after setContentView().
      *
      * @param title             text shown in the top bar
@@ -59,10 +79,11 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
         // The coloured header runs under the status bar, so it takes the top inset;
         // the rest of the screen only keeps clear of the sides and nav bar.
         final int topBarBasePaddingTop = topBar.getPaddingTop();
+        View mainView = findViewById(R.id.main);
         ViewCompat.setOnApplyWindowInsetsListener(
-                findViewById(R.id.main), (v, insets) -> {
+                mainView, (v, insets) -> {
                     Insets systemBars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars());
+                            WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
 
                     v.setPadding(
                             systemBars.left,
@@ -80,12 +101,13 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
 
                     return insets;
                 });
+        ViewCompat.requestApplyInsets(mainView);
 
         // Same for the sidebar (top/bottom only)
         final int sidebarBasePaddingTop = sidebar.getPaddingTop();
         ViewCompat.setOnApplyWindowInsetsListener(sidebar, (v, insets) -> {
             Insets systemBars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars());
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
 
             v.setPadding(
                     v.getPaddingLeft(),
@@ -96,6 +118,7 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
 
             return insets;
         });
+        ViewCompat.requestApplyInsets(sidebar);
 
         findViewById(R.id.menuButton).setOnClickListener(v ->
                 drawerLayout.openDrawer(GravityCompat.START));
