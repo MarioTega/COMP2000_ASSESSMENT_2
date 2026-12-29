@@ -15,22 +15,74 @@
 
         <include layout="@layout/layout_top_bar"/>
 
-        <ScrollView
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:scrollbars="none">
+            android:layout_weight="1">
+
+            <ScrollView
+                android:id="@+id/listScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/listContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="16dp"/>
+
+            </ScrollView>
 
             <LinearLayout
-                android:id="@+id/listContainer"
+                android:id="@+id/emptyState"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="16dp"/>
+                android:padding="24dp"
+                android:visibility="gone">
 
-        </ScrollView>
+                <ImageView
+                    android:layout_width="140dp"
+                    android:layout_height="140dp"
+                    android:contentDescription="Empty list illustration"
+                    android:src="@drawable/ic_empty_bookings"/>
+
+                <TextView
+                    android:id="@+id/emptyText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:text="Nothing to show here yet"
+                    android:textColor="@color/emp_text_primary"
+                    style="@style/TextBody"/>
+
+                <TextView
+                    android:id="@+id/emptyHint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Items will appear here when available"
+                    android:textColor="@color/emp_text_secondary"
+                    style="@style/TextSmall"/>
+
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/loadingIndicator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/emp_primary"
+                android:visibility="gone"/>
+
+        </FrameLayout>
 
         <include layout="@layout/layout_back_bar"/>
 

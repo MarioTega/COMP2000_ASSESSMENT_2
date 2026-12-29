@@ -25,42 +25,70 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.example.myapplication.R;
 import com.example.myapplication.data.auth.AuthTokenManager;
+import com.example.myapplication.data.entity.AuthSession;
+import com.example.myapplication.data.entity.SlotStatus;
 import com.example.myapplication.data.repositories.AuthSessionRepo;
 
 /**
- * Shared behaviour for every employee screen: top bar, sidebar menu,
- * back arrow, system-bar insets and the booking card helpers.
+ * Shared behaviour for every authenticated screen (both Employee and Manager roles):
+ * session validation, role-aware sidebar derived from the Employee menu layout,
+ * loading/empty-state helpers, system-bar insets, and booking card builders.
  */
 public abstract class BaseEmployeeActivity extends AppCompatActivity {
 
     protected DrawerLayout drawerLayout;
+    protected AuthSession currentSession;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Light status-bar icons (header is coloured), dark nav-bar icons (light page)
         EdgeToEdge.enable(this,
                 SystemBarStyle.dark(Color.TRANSPARENT),
                 SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT));
     }
 
+    protected boolean isManager() {
+        return currentSession != null && currentSession.isManager();
+    }
+
     /**
-     * Checks if the current user session is valid. If valid, runs the provided initializer.
-     * If invalid, redirects to LoginActivity and finishes this activity.
+     * Checks if the current user session is valid off the UI thread.
+     * Stores {@link #currentSession} before invoking {@code onAuthenticated}.
      */
     protected void checkAuth(Runnable onAuthenticated) {
         AuthSessionRepo repo = new AuthSessionRepo(this);
         repo.getCurrentSession(session -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
             if (AuthTokenManager.validateSession(session)) {
+                currentSession = session;
                 onAuthenticated.run();
             } else {
-                Intent intent = new Intent(this, LoginActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(intent);
-                finish();
+                redirectToLogin();
             }
         });
+    }
+
+    protected void signOut() {
+        AuthSessionRepo repo = new AuthSessionRepo(this);
+        if (currentSession != null && currentSession.getId() != null) {
+            repo.deleteSessionById(currentSession.getId(), ignored -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    redirectToLogin();
+                }
+            });
+        } else {
+            redirectToLogin();
+        }
+    }
+
+    private void redirectToLogin() {
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+        finish();
     }
 
     /**
@@ -76,8 +104,6 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
 
         ((TextView) findViewById(R.id.screenTitle)).setText(title);
 
-        // The coloured header runs under the status bar, so it takes the top inset;
-        // the rest of the screen only keeps clear of the sides and nav bar.
         final int topBarBasePaddingTop = topBar.getPaddingTop();
         View mainView = findViewById(R.id.main);
         ViewCompat.setOnApplyWindowInsetsListener(
@@ -103,8 +129,8 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
                 });
         ViewCompat.requestApplyInsets(mainView);
 
-        // Same for the sidebar (top/bottom only)
         final int sidebarBasePaddingTop = sidebar.getPaddingTop();
+        final int sidebarBasePaddingBottom = sidebar.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(sidebar, (v, insets) -> {
             Insets systemBars = insets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
@@ -113,7 +139,7 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
                     v.getPaddingLeft(),
                     sidebarBasePaddingTop + systemBars.top,
                     v.getPaddingRight(),
-                    systemBars.bottom
+                    sidebarBasePaddingBottom + systemBars.bottom
             );
 
             return insets;
@@ -125,7 +151,6 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
 
-        // System back closes the sidebar first
         getOnBackPressedDispatcher().addCallback(this,
                 new OnBackPressedCallback(true) {
                     @Override
@@ -143,23 +168,96 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------------------------
-    // Sidebar navigation
+    // Loading & empty-state helpers
+    // ------------------------------------------------------------------
+
+    protected void showLoading() {
+        View loading = findViewById(R.id.loadingIndicator);
+        View scroll = findViewById(R.id.listScroll);
+        View empty = findViewById(R.id.emptyState);
+        if (loading != null) loading.setVisibility(View.VISIBLE);
+        if (scroll != null) scroll.setVisibility(View.GONE);
+        if (empty != null) empty.setVisibility(View.GONE);
+    }
+
+    protected void showListState(boolean isEmpty, String emptyTitle, String emptyHint) {
+        View loading = findViewById(R.id.loadingIndicator);
+        View scroll = findViewById(R.id.listScroll);
+        View empty = findViewById(R.id.emptyState);
+
+        if (loading != null) loading.setVisibility(View.GONE);
+        if (isEmpty) {
+            if (scroll != null) scroll.setVisibility(View.GONE);
+            if (empty != null) {
+                TextView titleView = findViewById(R.id.emptyText);
+                TextView hintView = findViewById(R.id.emptyHint);
+                if (titleView != null && emptyTitle != null) titleView.setText(emptyTitle);
+                if (hintView != null && emptyHint != null) hintView.setText(emptyHint);
+                empty.setVisibility(View.VISIBLE);
+            }
+        } else {
+            if (empty != null) empty.setVisibility(View.GONE);
+            if (scroll != null) scroll.setVisibility(View.VISIBLE);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Sidebar navigation (derived from Employee layout for Manager)
     // ------------------------------------------------------------------
 
     private void setupSidebar(@IdRes int currentId) {
+        TextView roleLabel = findViewById(R.id.sidebarRoleLabel);
+        TextView userLabel = findViewById(R.id.sidebarUserLabel);
+
+        if (roleLabel != null) {
+            roleLabel.setText(isManager() ? "MANAGER" : "EMPLOYEE");
+        }
+        if (userLabel != null && currentSession != null) {
+            String display = currentSession.getUsername() != null
+                    ? currentSession.getUsername()
+                    : "User";
+            userLabel.setText(display);
+        }
+
+        TextView bookingsItem = findViewById(R.id.menuYourBookings);
+        TextView makeBookingItem = findViewById(R.id.menuMakeBooking);
+        TextView bookingReqItem = findViewById(R.id.menuBookingRequests);
+        TextView cancelReqItem = findViewById(R.id.menuCancellationRequests);
+        TextView historyItem = findViewById(R.id.menuHistory);
+
+        if (isManager()) {
+            bookingsItem.setText("Your Bookings");
+            makeBookingItem.setText("All Rooms & Slots");
+            bookingReqItem.setText("Booking Requests");
+            cancelReqItem.setText("Cancellation Requests");
+            historyItem.setText("Full History");
+        } else {
+            bookingsItem.setText("Your Bookings");
+            makeBookingItem.setText("Make Booking");
+            bookingReqItem.setText("Your Booking Requests");
+            cancelReqItem.setText("Your Cancellation Requests");
+            historyItem.setText("Your History");
+        }
+
         link(R.id.menuYourBookings, BookingsActivity.class, currentId);
         link(R.id.menuMakeBooking, MakeBookingActivity.class, currentId);
         link(R.id.menuBookingRequests, BookingRequestsActivity.class, currentId);
-        link(R.id.menuCancellationRequests,
-                CancellationRequestsActivity.class, currentId);
+        link(R.id.menuCancellationRequests, CancellationRequestsActivity.class, currentId);
         link(R.id.menuHistory, HistoryActivity.class, currentId);
+
+        View signOutBtn = findViewById(R.id.menuSignOut);
+        if (signOutBtn != null) {
+            signOutBtn.setOnClickListener(v -> {
+                drawerLayout.closeDrawer(GravityCompat.START);
+                DialogHelper.showConfirm(this, "Sign out of your account?", this::signOut);
+            });
+        }
     }
 
     private void link(@IdRes int viewId, Class<?> target, @IdRes int currentId) {
         TextView item = findViewById(viewId);
 
         if (viewId == currentId) {
-            // Current screen: highlighted pill, tapping just closes the sidebar
             item.setBackgroundResource(R.drawable.bg_nav_selected);
             item.setTypeface(item.getTypeface(), Typeface.BOLD);
             item.setOnClickListener(v ->
@@ -174,13 +272,11 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
         Intent intent = new Intent(this, target);
 
         if (target == BookingsActivity.class) {
-            // Bookings is the home screen: return to it instead of stacking
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
         } else {
             startActivity(intent);
-            // Swap screens so the back stack stays: Sign in > Bookings > Screen
             if (!(this instanceof BookingsActivity)) {
                 finish();
             }
@@ -192,12 +288,19 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
     // ------------------------------------------------------------------
 
     protected View addBookingCard(ViewGroup container, String roomName, int capacity) {
+        return addBookingCard(container, roomName, capacity, null);
+    }
+
+    protected View addBookingCard(ViewGroup container, String roomName, int capacity, String roomType) {
         View card = getLayoutInflater()
                 .inflate(R.layout.item_booking, container, false);
 
         ((TextView) card.findViewById(R.id.roomName)).setText(roomName);
-        ((TextView) card.findViewById(R.id.roomCapacity))
-                .setText(capacity + " people capacity");
+        String capText = capacity + " people capacity";
+        if (roomType != null && !roomType.isEmpty()) {
+            capText += " \u2022 " + roomType;
+        }
+        ((TextView) card.findViewById(R.id.roomCapacity)).setText(capText);
 
         container.addView(card);
         return card;
@@ -215,10 +318,61 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
         badge.setVisibility(View.VISIBLE);
     }
 
-    protected void showCancelButton(View card, View.OnClickListener listener) {
-        View cancel = card.findViewById(R.id.cancelButton);
+    @ColorRes
+    protected int colorForStatus(String status) {
+        if (status == null) return R.color.emp_green;
+        switch (status) {
+            case SlotStatus.AVAILABLE:
+            case SlotStatus.BOOKED:
+                return R.color.emp_green;
+            case SlotStatus.BOOKING_REQUESTED:
+            case SlotStatus.CANCELLATION_REQUESTED:
+                return R.color.emp_orange;
+            case SlotStatus.CANCELLED:
+            case SlotStatus.REJECTED:
+            case SlotStatus.RESCINDED:
+                return R.color.emp_red;
+            default:
+                return R.color.emp_primary;
+        }
+    }
+
+    protected void showBookedBy(View card, String label, String username) {
+        if (username == null || username.isEmpty()) return;
+        TextView view = card.findViewById(R.id.bookedByText);
+        view.setText(label + ": " + username);
+        view.setVisibility(View.VISIBLE);
+    }
+
+    protected void showCancelButton(View card, String label, View.OnClickListener listener) {
+        TextView cancel = card.findViewById(R.id.cancelButton);
+        cancel.setText(label);
         cancel.setOnClickListener(listener);
         cancel.setVisibility(View.VISIBLE);
+    }
+
+    protected void showApproveRejectButtons(
+            View card,
+            String approveLabel,
+            View.OnClickListener onApprove,
+            String rejectLabel,
+            View.OnClickListener onReject
+    ) {
+        View row = card.findViewById(R.id.actionRow);
+        TextView approve = card.findViewById(R.id.approveButton);
+        TextView reject = card.findViewById(R.id.rejectButton);
+
+        row.setVisibility(View.VISIBLE);
+        if (onApprove != null) {
+            approve.setText(approveLabel);
+            approve.setOnClickListener(onApprove);
+            approve.setVisibility(View.VISIBLE);
+        }
+        if (onReject != null) {
+            reject.setText(rejectLabel);
+            reject.setOnClickListener(onReject);
+            reject.setVisibility(View.VISIBLE);
+        }
     }
 
     protected void showDateTime(View card, String date, String time) {
@@ -228,6 +382,7 @@ public abstract class BaseEmployeeActivity extends AppCompatActivity {
     }
 
     protected void showReason(View card, String reason) {
+        if (reason == null || reason.trim().isEmpty()) return;
         TextView reasonText = card.findViewById(R.id.reasonText);
         reasonText.setText("Reason: " + reason);
         reasonText.setVisibility(View.VISIBLE);

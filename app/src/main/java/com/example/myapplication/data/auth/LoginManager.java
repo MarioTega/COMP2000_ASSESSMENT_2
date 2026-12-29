@@ -1,7 +1,11 @@
 package com.example.myapplication.data.auth;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
 
 import com.example.myapplication.data.entity.AuthSession;
@@ -14,107 +18,136 @@ import com.example.myapplication.ui.BookingsActivity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class LoginManager{
-    private String providedUsername;
-    private String providedPassword;
+public class LoginManager {
+    private static final String TAG = "LoginManager";
+
+    private final String providedUsername;
+    private final String providedPassword;
     private ArrayList<User> users;
-    private TextView credentialsError;
-    private TextView networkError;
-    private Context context;
-    private boolean valid;
-    private void setUsers(List<User> users){
+    private final TextView credentialsError;
+    private final TextView networkError;
+    private final View progressBar;
+    private final Button signInButton;
+    private final Context context;
 
-        this.users=new ArrayList<>(users);
-
-
-    }
-    private void createSession(User u){
-
-        AuthSession session=AuthTokenManager.createSessionObject(u);
-        AuthSessionRepo repo= new AuthSessionRepo(this.context);
-        repo.createSession(session,sessionId->{
-            if(sessionId!=null){
-                Intent intent = new Intent(
-                        this.context,
-                        BookingsActivity.class
-                );
-
-                this.context.startActivity(intent);
-
-            }else{
-                System.out.println("Error authenticating");
-            }
-
-        });
-
-
-
-    }
-    private void validateUser(){
-        if(users!=null){
-            for(User u:this.users){
-                if(u.getUsername().equals(providedUsername)){
-                    if(u.getPassword().equals(providedPassword)){
-                        createSession(u);
-
-
-                    }
-
-                }
-
-            }
-
-
+    private void setLoading(boolean loading) {
+        if (progressBar != null) {
+            progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
         }
-
-
-
-
+        if (signInButton != null) {
+            signInButton.setEnabled(!loading);
+        }
     }
 
+    private void setUsers(List<User> users) {
+        this.users = users != null ? new ArrayList<>(users) : new ArrayList<>();
+    }
 
+    private void createSession(User u) {
+        AuthSession session = AuthTokenManager.createSessionObject(u);
+        AuthSessionRepo repo = new AuthSessionRepo(this.context);
+        repo.createSession(session, sessionId -> {
+            setLoading(false);
+            if (isActivityGone()) return;
+            if (sessionId != null) {
+                Log.d(TAG, "Session created id=" + sessionId + " role=" + u.getRole());
+                Intent intent = new Intent(this.context, BookingsActivity.class);
+                this.context.startActivity(intent);
+                if (this.context instanceof Activity) {
+                    ((Activity) this.context).finish();
+                }
+            } else {
+                Log.e(TAG, "Failed to insert auth session (sessionId was null)");
+                showNetworkError();
+            }
+        });
+    }
 
-    public LoginManager(String providedUsername,String providedPassword,Context context){
-        this.providedUsername=providedUsername;
-        this.providedPassword=providedPassword;
-        this.context=context;
-        this.users=null;
+    private void validateUser() {
+        if (users != null) {
+            for (User u : this.users) {
+                if (u != null
+                        && Objects.equals(u.getUsername(), providedUsername)
+                        && Objects.equals(u.getPassword(), providedPassword)) {
+                    createSession(u);
+                    return;
+                }
+            }
+        }
+        setLoading(false);
+        Log.d(TAG, "No matching user found for username='" + providedUsername + "'");
+        showCredentialsError("Invalid username or password");
+    }
 
+    private void showCredentialsError(String message) {
+        if (credentialsError != null) {
+            credentialsError.setText(message);
+            credentialsError.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void showNetworkError() {
+        if (networkError != null) {
+            networkError.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private boolean isActivityGone() {
+        if (context instanceof Activity) {
+            Activity activity = (Activity) context;
+            return activity.isFinishing() || activity.isDestroyed();
+        }
+        return false;
+    }
+
+    public LoginManager(
+            String providedUsername,
+            String providedPassword,
+            Context context,
+            TextView credentialsError,
+            TextView networkError,
+            View progressBar,
+            Button signInButton
+    ) {
+        this.providedUsername = providedUsername;
+        this.providedPassword = providedPassword;
+        this.context = context;
+        this.credentialsError = credentialsError;
+        this.networkError = networkError;
+        this.progressBar = progressBar;
+        this.signInButton = signInButton;
+        this.users = null;
+
+        setLoading(true);
         ApiService api = ApiClient.getService();
         api.getUsers().enqueue(new Callback<UserArray>() {
             @Override
             public void onResponse(Call<UserArray> call, Response<UserArray> response) {
+                if (isActivityGone()) return;
                 if (response.isSuccessful() && response.body() != null) {
-                    List<User> res=response.body().getUsersList();
-                    setUsers(res);
-                    System.out.println(users);
+                    setUsers(response.body().getUsersList());
+                    Log.d(TAG, "Fetched " + users.size() + " users");
                     validateUser();
-
-
                 } else {
-                    String err = "An error occurred " + response.code();
-                    System.out.println(err);
-
+                    setLoading(false);
+                    Log.e(TAG, "An error occurred: HTTP " + response.code());
+                    showNetworkError();
                 }
-            } // <--- Added missing closing brace for onResponse
+            }
 
             @Override
             public void onFailure(Call<UserArray> call, Throwable throwable) {
-                String err = "Request failed: " + throwable.getMessage();
-                System.out.println(err);
-
-
+                if (isActivityGone()) return;
+                setLoading(false);
+                Log.e(TAG, "Request failed: " + throwable.getMessage(), throwable);
+                showNetworkError();
             }
         });
-
-
-
     }
-
 }
-

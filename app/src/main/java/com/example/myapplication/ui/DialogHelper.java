@@ -6,34 +6,19 @@ import android.graphics.drawable.ColorDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 
 import com.example.myapplication.R;
 
-/** Pop-ups from the prototypes: tick/cross confirm and exit message. */
+import java.util.function.Consumer;
+
+/** Pop-ups from the prototypes: tick/cross confirm, reason input, and exit message. */
 public final class DialogHelper {
 
     private DialogHelper() {}
-
-    // ---- Full flows ---------------------------------------------------
-
-    /** "Do you want to proceed?" > "Booking Request successful". */
-    public static void showBookingFlow(Context context, Runnable onExit) {
-        showConfirm(context, "Do you want to proceed with the booking", () ->
-                showMessage(context,
-                        "Booking Request successful\nNow pending approval",
-                        onExit));
-    }
-
-    /** "Are you sure?" > "Request cancelled successfully". */
-    public static void showCancelFlow(Context context) {
-        showConfirm(context, "Are you sure you want to cancel this request?", () ->
-                showMessage(context, "Request cancelled successfully", null));
-    }
-
-    // ---- Building blocks ----------------------------------------------
 
     /** Message with a green tick (onYes) and a red cross (just closes). */
     public static void showConfirm(Context context, String message, Runnable onYes) {
@@ -52,12 +37,54 @@ public final class DialogHelper {
         show(context, dialog);
     }
 
-    /** Message with a single red exit button. */
-    public static void showMessage(Context context, String message, Runnable onExit) {
+    /** Confirm dialog with an optional reason text field. */
+    public static void showReasonConfirm(
+            Context context,
+            String message,
+            String hint,
+            Consumer<String> onYes
+    ) {
+        View view = inflate(context);
+        ((TextView) view.findViewById(R.id.dialogMessage)).setText(message);
+        EditText reasonInput = view.findViewById(R.id.dialogReasonInput);
+        reasonInput.setHint(hint);
+        reasonInput.setVisibility(View.VISIBLE);
+        view.findViewById(R.id.exitButton).setVisibility(View.GONE);
+
+        AlertDialog dialog = create(context, view, true);
+
+        view.findViewById(R.id.yesButton).setOnClickListener(v -> {
+            String reason = reasonInput.getText().toString().trim();
+            dialog.dismiss();
+            if (onYes != null) onYes.accept(reason);
+        });
+        view.findViewById(R.id.noButton).setOnClickListener(v -> dialog.dismiss());
+
+        show(context, dialog);
+    }
+
+    /** Result/feedback message with a single exit button. */
+    public static void showMessage(Context context, String message, boolean success, Runnable onExit) {
         View view = inflate(context);
         ((TextView) view.findViewById(R.id.dialogMessage)).setText(message);
         view.findViewById(R.id.confirmRow).setVisibility(View.GONE);
-        view.findViewById(R.id.dialogIcon).setVisibility(View.VISIBLE);
+
+        android.widget.ImageView icon = view.findViewById(R.id.dialogIcon);
+        icon.setVisibility(View.VISIBLE);
+        if (success) {
+            icon.setImageResource(R.drawable.ic_check);
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(context, R.color.emp_green)));
+            icon.setBackgroundResource(R.drawable.bg_circle_green_soft);
+        } else {
+            icon.setImageResource(R.drawable.ic_close);
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(context, R.color.emp_red)));
+            icon.setBackgroundResource(R.drawable.bg_pill);
+            icon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(context, R.color.emp_red_soft)));
+        }
+
         view.findViewById(R.id.exitButton).setVisibility(View.VISIBLE);
 
         AlertDialog dialog = create(context, view, false);
@@ -70,8 +97,6 @@ public final class DialogHelper {
         show(context, dialog);
     }
 
-    // ---- Internals ----------------------------------------------------
-
     private static View inflate(Context context) {
         return LayoutInflater.from(context).inflate(R.layout.dialog_prompt, null);
     }
@@ -83,7 +108,6 @@ public final class DialogHelper {
                 .create();
 
         if (dialog.getWindow() != null) {
-            // Let our rounded grey card be the only background
             dialog.getWindow().setBackgroundDrawable(
                     new ColorDrawable(Color.TRANSPARENT));
         }

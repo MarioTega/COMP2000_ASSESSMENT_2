@@ -3,9 +3,7 @@ package com.example.myapplication.data.database;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
-import androidx.room.OnConflictStrategy;
 import androidx.room.Room;
 
 import java.util.concurrent.ExecutorService;
@@ -26,16 +24,15 @@ public final class LocalDatabaseProvider {
                             context.getApplicationContext(),
                             LocalAppDatabase.class,
                             "app.db"
-                    ).build();
+                    ).fallbackToDestructiveMigration(true).build();
                 }
             }
         }
         return instance;
     }
-    public static ExecutorService executor(){
 
-            return dbExecutor;
-
+    public static ExecutorService executor() {
+        return dbExecutor;
     }
 
     public static void runOnMain(Runnable runnable) {

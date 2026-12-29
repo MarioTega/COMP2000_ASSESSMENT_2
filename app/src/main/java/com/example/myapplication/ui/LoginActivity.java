@@ -46,10 +46,8 @@ public class LoginActivity extends AppCompatActivity {
         EditText password = findViewById(R.id.passwordField);
 
         TextView credentialsError = findViewById(R.id.credentialsError);
-        TextView networkError=findViewById(R.id.networkError);
-
-
-
+        TextView networkError = findViewById(R.id.networkError);
+        View loginProgress = findViewById(R.id.loginProgress);
 
         // Hide username error as soon as the user starts typing
         username.addTextChangedListener(new TextWatcher() {
@@ -92,37 +90,34 @@ public class LoginActivity extends AppCompatActivity {
         Button signInButton = findViewById(R.id.signInButton);
 
         signInButton.setOnClickListener(v -> {
-
-
             boolean usernameEmpty =
                     username.getText().toString().trim().isEmpty();
 
             boolean passwordEmpty =
                     password.getText().toString().isEmpty();
 
-            // Validate username and password are non-empty
-            if (usernameEmpty | passwordEmpty) {
+            if (usernameEmpty || passwordEmpty) {
                 credentialsError.setText("Username and Password are required");
                 credentialsError.setVisibility(View.VISIBLE);
-            } else {
-                credentialsError.setVisibility(View.GONE);
+                return;
             }
 
-
-
-
-
-            // Only proceed if BOTH fields are filled
-            if (!usernameEmpty && !passwordEmpty)  {
-                try {
-                    LoginManager loginManager = new LoginManager(username.getText().toString(), password.getText().toString(), LoginActivity.this);
-
-
-
-                }catch(Exception e){
-                    System.out.println(e.getMessage());
-                }
-
+            credentialsError.setVisibility(View.GONE);
+            networkError.setVisibility(View.GONE);
+            try {
+                new LoginManager(
+                        username.getText().toString().trim(),
+                        password.getText().toString(),
+                        LoginActivity.this,
+                        credentialsError,
+                        networkError,
+                        loginProgress,
+                        signInButton
+                );
+            } catch (Exception e) {
+                loginProgress.setVisibility(View.GONE);
+                signInButton.setEnabled(true);
+                networkError.setVisibility(View.VISIBLE);
             }
         });
     }

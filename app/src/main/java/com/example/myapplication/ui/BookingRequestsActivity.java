@@ -5,33 +5,98 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.entity.BookingSlotDetail;
+import com.example.myapplication.data.entity.SlotStatus;
+import com.example.myapplication.data.repositories.BookingRepository;
+import com.example.myapplication.data.utils.SlotTimeFormatter;
 
 public class BookingRequestsActivity extends BaseEmployeeActivity {
+
+    private BookingRepository bookingRepo;
+    private LinearLayout listContainer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        bookingRepo = new BookingRepository(this);
 
         checkAuth(() -> {
             setContentView(R.layout.activity_booking_list);
-            setupEmployeeScreen("Your Booking Requests", R.id.menuBookingRequests);
+            setupEmployeeScreen(
+                    isManager() ? "Booking Requests" : "Your Booking Requests",
+                    R.id.menuBookingRequests);
 
-            LinearLayout container = findViewById(R.id.listContainer);
+            listContainer = findViewById(R.id.listContainer);
+            loadRequests();
+        });
+    }
 
-            // Sample data
-            View roomX = addBookingCard(container, "Room X", 6);
-            showStatus(roomX, "rejected", R.color.emp_red);
-            showDateTime(roomX, "12-11-26", "09:00 to 10:00");
+    private void loadRequests() {
+        showLoading();
+        bookingRepo.getBookingRequests(currentSession, items -> {
+            if (isFinishing() || isDestroyed()) return;
+            listContainer.removeAllViews();
 
-            View roomY = addBookingCard(container, "Room Y", 12);
-            showStatus(roomY, "approved", R.color.emp_green);
-            showCancelButton(roomY, v -> DialogHelper.showCancelFlow(this));
-            showDateTime(roomY, "13-11-26", "11:00 to 12:00");
+            for (BookingSlotDetail item : items) {
+                View card = addBookingCard(
+                        listContainer, item.room_name, item.room_capacity, item.room_type);
+                String badgeText = (!isManager() && SlotStatus.BOOKED.equals(item.status))
+                        ? "approved"
+                        : SlotStatus.displayLabel(item.status);
+                showStatus(card, badgeText, colorForStatus(item.status));
+                showDateTime(card,
+                        SlotTimeFormatter.formatDate(item.meeting_start),
+                        SlotTimeFormatter.formatWindow(item.meeting_start, item.meeting_end));
+                showReason(card, item.reason);
 
-            View roomZ = addBookingCard(container, "Room Z", 4);
-            showStatus(roomZ, "pending", R.color.emp_orange);
-            showCancelButton(roomZ, v -> DialogHelper.showCancelFlow(this));
-            showDateTime(roomZ, "14-11-26", "14:00 to 15:00");
+                if (isManager()) {
+                    showBookedBy(card, "Requested by", item.booked_by_name);
+                    if (SlotStatus.BOOKING_REQUESTED.equals(item.status)) {
+                        showApproveRejectButtons(
+                                card,
+                                "Approve",
+                                v -> DialogHelper.showConfirm(
+                                        this,
+                                        "Approve booking request from " + item.booked_by_name + " for "
+                                                + item.room_name + "?",
+                                        () -> bookingRepo.approveBookingRequest(
+                                                currentSession, item.id, result -> {
+                                                    if (isFinishing() || isDestroyed()) return;
+                                                    DialogHelper.showMessage(
+                                                            this, result.message, result.success, this::loadRequests);
+                                                })),
+                                "Reject",
+                                v -> DialogHelper.showReasonConfirm(
+                                        this,
+                                        "Reject booking request from " + item.booked_by_name + "?",
+                                        "Reason for rejection (optional)",
+                                        reason -> bookingRepo.rejectBookingRequest(
+                                                currentSession, item.id, reason, result -> {
+                                                    if (isFinishing() || isDestroyed()) return;
+                                                    DialogHelper.showMessage(
+                                                            this, result.message, result.success, this::loadRequests);
+                                                })));
+                    }
+                } else if (SlotStatus.BOOKING_REQUESTED.equals(item.status)) {
+                    showCancelButton(card, "Rescind", v ->
+                            DialogHelper.showConfirm(
+                                    this,
+                                    "Rescind your pending request for " + item.room_name + "?",
+                                    () -> bookingRepo.rescindBookingRequest(
+                                            currentSession, item.id, result -> {
+                                                if (isFinishing() || isDestroyed()) return;
+                                                DialogHelper.showMessage(
+                                                        this, result.message, result.success, this::loadRequests);
+                                            })));
+                }
+            }
+
+            showListState(
+                    items.isEmpty(),
+                    "No booking requests",
+                    isManager()
+                            ? "Employee booking requests will appear here for review"
+                            : "Requests you submit from Make Booking will appear here");
         });
     }
 }
